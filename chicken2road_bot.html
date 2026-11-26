@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chicken2Road Autonomous Bot — Interactive HTML Simulation</title>
+  <style>
+    :root {
+      --bg-dark: #0f1219;
+      --panel-bg: #181d28;
+      --border: #2a3244;
+      --text: #eef2f9;
+      --muted: #8b96ad;
+      --green: #22c55e;
+      --green-dark: #16a34a;
+      --gold: #facc15;
+      --gold-dark: #eab308;
+      --red: #ef4444;
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg-dark);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    /* Top Bot Control Bar */
+    .bot-toolbar {
+      width: 100%;
+      max-width: 1120px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #ef4444, #f97316);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-start {
+      background: linear-gradient(180deg, #22c55e, #16a34a);
+      color: #052e16;
+      box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+    }
+
+    .btn-stop {
+      background: linear-gradient(180deg, #ef4444, #dc2626);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-toggle {
+      background: #252d3d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      font-size: 13px;
+    }
+
+    /* Status Stats Strip */
+    .stats-strip {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--text);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: #0d1017;
+      border-radius: 999px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width 0.2s ease;
+    }
+
+    /* Main Game Container */
+    .game-shell {
+      width: 100%;
+      max-width: 1120px;
+      background: #141821;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.5);
+    }
+
+    .game-header {
+      background: #1a202c;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .game-title {
+      font-weight: 900;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+    }
+
+    .game-title span {
+      color: var(--red);
+    }
+
+    .balance-pill {
+      background: #262e3f;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      color: #f8fafc;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #6b7280;
+    }
+
+    /* Bottom Game Controls (Matching Screenshot) */
+    .game-footer {
+      background: #1f2430;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .bet-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #161a23;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .bet-chip {
+      background: #283042;
+      color: var(--text);
+      border: 1px solid #374151;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bet-chip.active {
+      background: #3b82f6;
+      border-color: #60a5fa;
+    }
+
+    .action-buttons {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .game-btn-cashout {
+      min-width: 155px;
+      height: 58px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #fde047, #eab308);
+      color: #1c1917;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 5px 0 #a16207;
+      transition: transform 0.08s ease;
+    }
+
+    .game-btn-go {
+      min-width: 145px;
+      height: 58px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #4ade80, #22c55e);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #15803d;
+      transition: transform 0.08s ease;
+    }
+
+    .game-btn-cashout.bot-clicked,
+    .game-btn-go.bot-clicked {
+      transform: translateY(4px) scale(0.97);
+      filter: brightness(1.15);
+    }
+
+    .log-bar {
+      width: 100%;
+      max-width: 1120px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Bot Start / Stop Toolbar -->
+  <div class="bot-toolbar">
+    <div class="brand">
+      <div class="brand-badge">AUTO BOT</div>
+      <div>
+        <h1>Chicken2Road Autonomous Vision Bot</h1>
+        <span>Next-Lane Box Tracking • Safe-Gap GO Trigger • 10-Jump Cash Out • 5s Cycle Reset</span>
+      </div>
+    </div>
+
+    <div class="controls-group">
+      <button id="btnStart" class="btn btn-start">▶ START BOT</button>
+      <button id="btnStop" class="btn btn-stop" disabled>■ STOP BOT (ESC)</button>
+      <button id="btnDebug" class="btn btn-toggle">👁 Debug Overlay: ON</button>
+    </div>
+  </div>
+
+  <!-- Live Telemetry Cards -->
+  <div class="stats-strip">
+    <div class="stat-card">
+      <div class="stat-label">Bot State</div>
+      <div id="statState" class="stat-value" style="color: var(--muted);">STOPPED</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Jump Counter (Target 10)</div>
+      <div id="statJump" class="stat-value">0 / 10</div>
+      <div class="progress-track"><div id="jumpProgress" class="progress-fill"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Next-Lane Box</div>
+      <div id="statBox" class="stat-value" style="color: var(--cyan);">IDLE</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Completed Cycles</div>
+      <div id="statCycles" class="stat-value">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Active Vehicles</div>
+      <div id="statCars" class="stat-value">0</div>
+    </div>
+  </div>
+
+  <!-- Game Canvas + Controls -->
+  <div class="game-shell">
+    <div class="game-header">
+      <div class="game-title">CHICKEN<span>2</span>ROAD</div>
+      <div class="balance-pill">Balance: <span id="balanceVal">1000.00</span> INR</div>
+    </div>
+
+    <canvas id="gameCanvas" width="1120" height="460"></canvas>
+
+    <div class="game-footer">
+      <div class="bet-box">
+        <span style="font-size:12px;color:var(--muted);">BET:</span>
+        <button class="bet-chip active" data-bet="5">5</button>
+        <button class="bet-chip" data-bet="20">20</button>
+        <button class="bet-chip" data-bet="50">50</button>
+        <button class="bet-chip" data-bet="100">100</button>
+      </div>
+
+      <div style="font-size:12px;color:var(--muted);">
+        Click <strong style="color:#4ade80;">START BOT</strong> to run fully autonomous 0→10 jump cycles
+      </div>
+
+      <div class="action-buttons">
+        <button id="gameCashOut" class="game-btn-cashout">
+          <span>CASH OUT</span>
+          <span id="cashoutVal" style="font-size:13px;">5.00 INR</span>
+        </button>
+        <button id="gameGo" class="game-btn-go">GO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Event Log -->
+  <div id="logBar" class="log-bar">
+    [System] Ready. Press "START BOT" to begin autonomous crossing (ESC = Emergency Stop).
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      // UI Elements
+      const btnStart = document.getElementById("btnStart");
+      const btnStop = document.getElementById("btnStop");
+      const btnDebug = document.getElementById("btnDebug");
+      const gameGoBtn = document.getElementById("gameGo");
+      const gameCashBtn = document.getElementById("gameCashOut");
+      const statState = document.getElementById("statState");
+      const statJump = document.getElementById("statJump");
+      const jumpProgress = document.getElementById("jumpProgress");
+      const statBox = document.getElementById("statBox");
+      const statCycles = document.getElementById("statCycles");
+      const statCars = document.getElementById("statCars");
+      const balanceVal = document.getElementById("balanceVal");
+      const cashoutVal = document.getElementById("cashoutVal");
+      const logBar = document.getElementById("logBar");
+
+      // Configuration
+      const CONFIG = {
+        laneSpacing: 112,
+        startX: 145,
+        chickenY: 290,
+        boxWidth: 74,
+        boxHeight: 96,
+        boxYOffset: -95,
+        jumpTarget: 10,
+        postClickCooldownMs: 650,
+        debounceMs: 500,
+        cashoutWaitMs: 5000
+      };
+
+      const MULTIPLIERS = [
+        1.01, 1.03, 1.06, 1.10, 1.15, 1.19, 1.24, 1.30, 1.35, 1.42,
+        1.50, 1.60, 1.72, 1.85, 2.00, 2.20, 2.45
+      ];
+
+      const CAR_COLORS = ["#ef4444", "#3b82f6", "#f59e0b", "#10b981", "#ec4899", "#8b5cf6"];
+
+      // Game & Bot State
+      let balance = 1000.0;
+      let betAmount = 5.0;
+      let showDebug = true;
+      let botRunning = false;
+
+      let cameraX = 0;
+      let targetCameraX = 0;
+
+      const chicken = {
+        lane: 0,
+        worldX: CONFIG.startX,
+        y: CONFIG.chickenY,
+        hopProgress: 1, // 1 = landed
+        fromX: CONFIG.startX,
+        toX: CONFIG.startX,
+        width: 58,
+        height: 66,
+        alive: true
+      };
+
+      // Traffic lanes (lane 1..20)
+      let lanes = [];
+      let vehicles = [];
+
+      // Bot Automaton State
+      const bot = {
+        state: "STOPPED", // STOPPED, TRACKING, COOLDOWN, ROUND_WAIT
+        boxState: "WAITING_FOR_CAR", // WAITING_FOR_CAR, CAR_INSIDE, CAR_CLEARED
+        carHasEntered: false,
+        jumpCount: 0,
+        cycleCount: 0,
+        lastClickTime: 0,
+        cooldownUntil: 0,
+        roundWaitUntil: 0,
+        nextBox: { x: 0, y: 0, w: CONFIG.boxWidth, h: CONFIG.boxHeight },
+        clickRipples: []
+      };
+
+      function log(msg) {
+        const ts = new Date().toLocaleTimeString();
+        const line = document.createElement("div");
+        line.textContent = `[${ts}] ${msg}`;
+        logBar.prepend(line);
+        while (logBar.children.length > 30) {
+          logBar.removeChild(logBar.lastChild);
+        }
+      }
+
+      function initLanes() {
+        lanes = [];
+        vehicles = [];
+        for (let i = 1; i <= 18; i++) {
+          const speed = 155 + Math.random() * 140; // px/sec downward
+          lanes.push({
+            index: i,
+            worldX: CONFIG.startX + i * CONFIG.laneSpacing,
+            speed,
+            spawnTimer: Math.random() * 1.6
+          });
+        }
+        // Pre-populate some cars so traffic is immediately visible
+        for (let t = 0; t < 3.5; t += 0.1) {
+          updateTraffic(0.1);
+        }
+      }
+
+      function resetRound(deductBet = true) {
+        chicken.lane = 0;
+        chicken.worldX = CONFIG.startX;
+        chicken.fromX = CONFIG.startX;
+        chicken.toX = CONFIG.startX;
+        chicken.hopProgress = 1;
+        chicken.alive = true;
+        cameraX = 0;
+        targetCameraX = 0;
+
+        bot.jumpCount = 0;
+        bot.carHasEntered = false;
+        bot.boxState = "WAITING_FOR_CAR";
+
+        if (deductBet) {
+          balance -= betAmount;
+          updateMoneyUI();
+        }
+      }
+
+      function updateMoneyUI() {
+        balanceVal.textContent = balance.toFixed(2);
+        const mult = MULTIPLIERS[Math.min(chicken.lane, MULTIPLIERS.length - 1)];
+        cashoutVal.textContent = (betAmount * mult).toFixed(2) + " INR";
+      }
+
+      function animateButtonClick(el) {
+        el.classList.add("bot-clicked");
+        setTimeout(() => el.classList.remove("bot-clicked"), 160);
+      }
+
+      function triggerGoClick(byBot = false) {
+        if (!chicken.alive || chicken.hopProgress < 1) return false;
+        const now = performance.now();
+        if (byBot && now - bot.lastClickTime < CONFIG.debounceMs) return false;
+
+        if (chicken.lane === 0 && byBot && bot.jumpCount === 0) {
+          // Ensure round bet is active
+        }
+
+        bot.lastClickTime = now;
+        animateButtonClick(gameGoBtn);
+
+        chicken.fromX = chicken.worldX;
+        chicken.lane += 1;
+        chicken.toX = CONFIG.startX + chicken.lane * CONFIG.laneSpacing;
+        chicken.hopProgress = 0;
+
+        // Smooth camera scroll after lane 2
+        if (chicken.lane >= 2) {
+          targetCameraX = (chicken.lane - 1) * CONFIG.laneSpacing;
+        }
+
+        if (byBot) {
+          bot.jumpCount += 1;
+          log(`Clicked GO -> Jump ${bot.jumpCount} / ${CONFIG.jumpTarget} (${MULTIPLIERS[chicken.lane] || "2.50"}x)`);
+
+          if (bot.jumpCount >= CONFIG.jumpTarget) {
+            bot.state = "COOLDOWN";
+            bot.cooldownUntil = now + 450;
+            setTimeout(() => {
+              if (botRunning && chicken.alive) {
+                triggerCashOutClick(true);
+              }
+            }, 420);
+          } else {
+            bot.state = "COOLDOWN";
+            bot.cooldownUntil = now + CONFIG.postClickCooldownMs;
+          }
+        }
+        updateMoneyUI();
+        return true;
+      }
+
+      function triggerCashOutClick(byBot = false) {
+        if (!chicken.alive) return;
+        animateButtonClick(gameCashBtn);
+        const mult = MULTIPLIERS[Math.min(chicken.lane, MULTIPLIERS.length - 1)];
+        const payout = betAmount * mult;
+        balance += payout;
+        updateMoneyUI();
+
+        if (byBot) {
+          bot.cycleCount += 1;
+          bot.state = "ROUND_WAIT";
+          bot.roundWaitUntil = performance.now() + CONFIG.cashoutWaitMs;
+          log(`CASH OUT! +${payout.toFixed(2)} INR (Cycle ${bot.cycleCount}). Waiting 5s to reset...`);
+        } else {
+          log(`Manual CASH OUT: +${payout.toFixed(2)} INR`);
+          resetRound(true);
+        }
+      }
+
+      function updateTraffic(dt) {
+        for (const lane of lanes) {
+          lane.spawnTimer -= dt;
+          if (lane.spawnTimer <= 0) {
+            const carH = 74 + Math.random() * 24;
+            vehicles.push({
+              laneIndex: lane.index,
+              worldX: lane.worldX - 28,
+              y: -carH - 10,
+              w: 56,
+              h: carH,
+              speed: lane.speed,
+              color: CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)]
+            });
+            lane.spawnTimer = 1.6 + Math.random() * 1.7;
+          }
+        }
+
+        for (let i = vehicles.length - 1; i >= 0; i--) {
+          const v = vehicles[i];
+          v.y += v.speed * dt;
+          if (v.y > canvas.height + 60) {
+            vehicles.splice(i, 1);
+          }
+        }
+      }
+
+      function rectsIntersect(a, b) {
+        return !(a.x + a.w < b.x || a.x > b.x + b.w || a.y + a.h < b.y || a.y > b.y + b.h);
+      }
+
+      function checkCollision() {
+        if (!chicken.alive || chicken.lane === 0) return;
+        const chBox = {
+          x: chicken.worldX - 20,
+          y: chicken.y - 20,
+          w: 40,
+          h: 40
+        };
+        for (const v of vehicles) {
+          const vBox = { x: v.worldX + 4, y: v.y + 4, w: v.w - 8, h: v.h - 8 };
+          if (rectsIntersect(chBox, vBox)) {
+            chicken.alive = false;
+            log(`Collision on lane ${chicken.lane}! Resetting round...`);
+            if (botRunning) {
+              bot.state = "ROUND_WAIT";
+              bot.roundWaitUntil = performance.now() + 2000;
+            } else {
+              setTimeout(() => resetRound(true), 1200);
+            }
+            break;
+          }
+        }
+      }
+
+      function updateBotLogic(now) {
+        // Compute next-lane tracking box in screen space relative to chicken
+        const chickenScreenX = chicken.worldX - cameraX;
+        const nextLaneScreenX = chickenScreenX + CONFIG.laneSpacing;
+        bot.nextBox = {
+          x: Math.round(nextLaneScreenX - CONFIG.boxWidth / 2),
+          y: Math.round(chicken.y + CONFIG.boxYOffset - CONFIG.boxHeight / 2),
+          w: CONFIG.boxWidth,
+          h: CONFIG.boxHeight
+        };
+
+        if (!botRunning) {
+          bot.state = "STOPPED";
+          return;
+        }
+
+        if (bot.state === "ROUND_WAIT") {
+          const rem = Math.max(0, (bot.roundWaitUntil - now) / 1000);
+          statState.textContent = `WAIT (${rem.toFixed(1)}s)`;
+          if (now >= bot.roundWaitUntil) {
+            resetRound(true);
+            bot.state = "TRACKING";
+            log(`5s wait finished. Cycle ${bot.cycleCount + 1} started (Jump 0/10).`);
+          }
+          return;
+        }
+
+        if (bot.state === "COOLDOWN") {
+          if (now >= bot.cooldownUntil) {
+            bot.carHasEntered = false;
+            bot.boxState = "WAITING_FOR_CAR";
+            bot.state = "TRACKING";
+          }
+          return;
+        }
+
+        // TRACKING: Check vehicle intersection with next-lane box
+        let carInBox = false;
+        for (const v of vehicles) {
+          const vScreen = {
+            x: v.worldX - cameraX,
+            y: v.y,
+            w: v.w,
+            h: v.h
+          };
+          if (rectsIntersect(bot.nextBox, vScreen)) {
+            carInBox = true;
+            break;
+          }
+        }
+
+        if (carInBox) {
+          bot.carHasEntered = true;
+          bot.boxState = "CAR_INSIDE";
+        } else if (bot.carHasEntered) {
+          // Vehicle entered AND cleared past the box -> SAFE GAP!
+          bot.boxState = "CAR_CLEARED";
+          bot.carHasEntered = false;
+          if (bot.jumpCount < CONFIG.jumpTarget) {
+            triggerGoClick(true);
+          }
+        } else {
+          bot.boxState = "WAITING_FOR_CAR";
+        }
+      }
+
+      // Rendering
+      function drawWorld() {
+        const w = canvas.width;
+        const h = canvas.height;
+
+        // Road surface
+        ctx.fillStyle = "#6c727f";
+        ctx.fillRect(0, 0, w, h);
+
+        // Sidewalk on left (worldX < 200)
+        const sidewalkRight = 202 - cameraX;
+        if (sidewalkRight > 0) {
+          ctx.fillStyle = "#52b749";
+          ctx.fillRect(0, 0, Math.max(0, 68 - cameraX), h);
+          ctx.fillStyle = "#c4c9d4";
+          ctx.fillRect(68 - cameraX, 0, 134, h);
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(sidewalkRight, 0);
+          ctx.lineTo(sidewalkRight, h);
+          ctx.stroke();
+        }
+
+        // Lanes, dashed lines & manhole multipliers
+        for (let i = 0; i <= 18; i++) {
+          const laneX = CONFIG.startX + i * CONFIG.laneSpacing - cameraX;
+          if (laneX < -120 || laneX > w + 120) continue;
+
+          // Dashed lane divider
+          if (i >= 1) {
+            const divX = laneX - CONFIG.laneSpacing / 2;
+            ctx.strokeStyle = "rgba(255,255,255,0.65)";
+            ctx.lineWidth = 3;
+            ctx.setLineDash([18, 18]);
+            ctx.beginPath();
+            ctx.moveTo(divX, 0);
+            ctx.lineTo(divX, h);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // Manhole cover for road lanes
+          if (i >= 1) {
+            ctx.fillStyle = "#4b5260";
+            ctx.beginPath();
+            ctx.arc(laneX, CONFIG.chickenY, 34, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#333842";
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            ctx.fillStyle = "#e2e8f0";
+            ctx.font = "bold 14px Segoe UI";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            const mult = MULTIPLIERS[Math.min(i, MULTIPLIERS.length - 1)];
+            ctx.fillText(mult.toFixed(2) + "x", laneX, CONFIG.chickenY);
+          } else {
+            // 1.01x start badge
+            ctx.fillStyle = "#2b4263";
+            ctx.fillRect(laneX - 32, CONFIG.chickenY + 42, 64, 24);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 13px Segoe UI";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("1.01x", laneX, CONFIG.chickenY + 54);
+          }
+        }
+
+        // Draw Vehicles
+        for (const v of vehicles) {
+          const sx = v.worldX - cameraX;
+          if (sx + v.w < -40 || sx > w + 40) continue;
+
+          // Car shadow & body
+          ctx.fillStyle = "rgba(0,0,0,0.28)";
+          ctx.beginPath();
+          ctx.roundRect(sx + 4, v.y + 6, v.w, v.h, 10);
+          ctx.fill();
+
+          ctx.fillStyle = v.color;
+          ctx.beginPath();
+          ctx.roundRect(sx, v.y, v.w, v.h, 10);
+          ctx.fill();
+
+          // Windshield
+          ctx.fillStyle = "#1e293b";
+          ctx.beginPath();
+          ctx.roundRect(sx + 8, v.y + v.h - 28, v.w - 16, 16, 4);
+          ctx.fill();
+
+          // Headlights
+          ctx.fillStyle = "#fef08a";
+          ctx.fillRect(sx + 8, v.y + v.h - 5, 10, 4);
+          ctx.fillRect(sx + v.w - 18, v.y + v.h - 5, 10, 4);
+        }
+
+        // Draw Chicken
+        const chScreenX = chicken.worldX - cameraX;
+        const hopLift = chicken.hopProgress < 1 ? Math.sin(chicken.hopProgress * Math.PI) * 28 : 0;
+        const chScreenY = chicken.y - hopLift;
+
+        // Shadow
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(chScreenX, chicken.y + 24, 20, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Body
+        ctx.fillStyle = chicken.alive ? "#ffffff" : "#fca5a5";
+        ctx.beginPath();
+        ctx.ellipse(chScreenX, chScreenY + 4, 22, 24, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#1f2937";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Red comb
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(chScreenX - 4, chScreenY - 22, 6, 0, Math.PI * 2);
+        ctx.arc(chScreenX + 4, chScreenY - 24, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Beak
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.moveTo(chScreenX + 16, chScreenY - 6);
+        ctx.lineTo(chScreenX + 28, chScreenY - 2);
+        ctx.lineTo(chScreenX + 16, chScreenY + 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Eye
+        ctx.fillStyle = "#111827";
+        ctx.beginPath();
+        ctx.arc(chScreenX + 10, chScreenY - 8, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Draw Debug Vision Overlay (Chicken Anchor, Next-Lane Box, Vehicle Boxes)
+        if (showDebug) {
+          // 1. Vehicle Detection Boxes + Velocity Arrows
+          for (const v of vehicles) {
+            const sx = v.worldX - cameraX;
+            if (sx + v.w < 0 || sx > w) continue;
+            ctx.strokeStyle = "#e879f9";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(sx, v.y, v.w, v.h);
+
+            // Velocity arrow
+            const cx = sx + v.w / 2;
+            const cy = v.y + v.h / 2;
+            ctx.strokeStyle = "#fb923c";
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx, cy + 28);
+            ctx.stroke();
+          }
+
+          // 2. Chicken Anchor & Bounding Box
+          const bx = chScreenX - chicken.width / 2;
+          const by = chScreenY - chicken.height / 2;
+          ctx.strokeStyle = "#22d3ee";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx, by, chicken.width, chicken.height);
+
+          ctx.beginPath();
+          ctx.moveTo(chScreenX - 8, chScreenY);
+          ctx.lineTo(chScreenX + 8, chScreenY);
+          ctx.moveTo(chScreenX, chScreenY - 8);
+          ctx.lineTo(chScreenX, chScreenY + 8);
+          ctx.stroke();
+
+          ctx.fillStyle = "#22d3ee";
+          ctx.font = "bold 11px Consolas, monospace";
+          ctx.textAlign = "left";
+          ctx.fillText("Chicken Anchor", bx, by - 8);
+
+          // 3. Next-Lane Tracking Box
+          const nb = bot.nextBox;
+          let boxCol = "#38bdf8";
+          let boxLbl = "WAITING FOR CAR";
+          if (bot.state === "COOLDOWN") {
+            boxCol = "#f59e0b";
+            boxLbl = "COOLDOWN";
+          } else if (bot.boxState === "CAR_INSIDE") {
+            boxCol = "#ef4444";
+            boxLbl = "DANGER: CAR IN BOX!";
+          } else if (bot.boxState === "CAR_CLEARED") {
+            boxCol = "#22c55e";
+            boxLbl = "CAR CLEARED -> GO!";
+          }
+
+          ctx.fillStyle = boxCol + "2e";
+          ctx.fillRect(nb.x, nb.y, nb.w, nb.h);
+          ctx.strokeStyle = boxCol;
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(nb.x, nb.y, nb.w, nb.h);
+
+          // Trajectory line from chicken to next-lane box
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(chScreenX, chScreenY);
+          ctx.lineTo(nb.x + nb.w / 2, nb.y + nb.h / 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = boxCol;
+          ctx.font = "bold 11px Consolas, monospace";
+          ctx.fillText(`NEXT LANE: ${boxLbl}`, nb.x - 16, nb.y - 8);
+        }
+      }
+
+      function updateUIStats() {
+        if (bot.state !== "ROUND_WAIT") {
+          statState.textContent = bot.state;
+        }
+        statState.style.color =
+          bot.state === "TRACKING" ? "var(--green)" :
+          bot.state === "COOLDOWN" ? "var(--amber)" :
+          bot.state === "ROUND_WAIT" ? "var(--cyan)" : "var(--muted)";
+
+        statJump.textContent = `${bot.jumpCount} / ${CONFIG.jumpTarget}`;
+        jumpProgress.style.width = `${(bot.jumpCount / CONFIG.jumpTarget) * 100}%`;
+
+        statBox.textContent = botRunning ? bot.boxState : "IDLE";
+        statBox.style.color =
+          bot.boxState === "CAR_INSIDE" ? "var(--red)" :
+          bot.boxState === "CAR_CLEARED" ? "var(--green)" : "var(--cyan)";
+
+        statCycles.textContent = String(bot.cycleCount);
+        statCars.textContent = String(vehicles.length);
+      }
+
+      // Main Animation Loop
+      let lastTs = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        // Smooth camera scroll
+        cameraX += (targetCameraX - cameraX) * Math.min(1, dt * 8);
+
+        // Hop animation
+        if (chicken.hopProgress < 1) {
+          chicken.hopProgress = Math.min(1, chicken.hopProgress + dt * 5.2);
+          chicken.worldX = chicken.fromX + (chicken.toX - chicken.fromX) * chicken.hopProgress;
+        }
+
+        updateTraffic(dt);
+        checkCollision();
+        updateBotLogic(now);
+        drawWorld();
+        updateUIStats();
+
+        requestAnimationFrame(loop);
+      }
+
+      // Start / Stop Controls
+      function startBot() {
+        if (botRunning) return;
+        botRunning = true;
+        btnStart.disabled = true;
+        btnStop.disabled = false;
+        if (!chicken.alive) resetRound(true);
+        bot.carHasEntered = false;
+        bot.state = "TRACKING";
+        log("Bot STARTED. Monitoring next-lane box for vehicle entry & clearing...");
+      }
+
+      function stopBot() {
+        if (!botRunning) return;
+        botRunning = false;
+        bot.state = "STOPPED";
+        btnStart.disabled = false;
+        btnStop.disabled = true;
+        log("Bot STOPPED.");
+      }
+
+      btnStart.addEventListener("click", startBot);
+      btnStop.addEventListener("click", stopBot);
+      btnDebug.addEventListener("click", () => {
+        showDebug = !showDebug;
+        btnDebug.textContent = `👁 Debug Overlay: ${showDebug ? "ON" : "OFF"}`;
+      });
+
+      gameGoBtn.addEventListener("click", () => {
+        if (!botRunning) triggerGoClick(false);
+      });
+      gameCashBtn.addEventListener("click", () => {
+        if (!botRunning) triggerCashOutClick(false);
+      });
+
+      document.querySelectorAll(".bet-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          if (botRunning) return;
+          document.querySelectorAll(".bet-chip").forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+          betAmount = Number(chip.dataset.bet);
+          updateMoneyUI();
+        });
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") stopBot();
+      });
+
+      initLanes();
+      resetRound(true);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

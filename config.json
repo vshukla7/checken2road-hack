@@ -1,0 +1,30 @@
+{
+    "go_button": [
+        1704,
+        1008
+    ],
+    "cashout_button": [
+        1455,
+        1007
+    ],
+    "lane_spacing": 107,
+    "box_width": 70,
+    "box_height": 90,
+    "box_y_offset": -95,
+    "jump_target": 3,
+    "post_click_cooldown": 0.75,
+    "debounce_duration": 0.45,
+    "cashout_wait": 3.0,
+    "wait_for_win_banner": true,
+    "win_settle_delay": 0.35,
+    "clear_lane_timeout": 2.5,
+    "warmup_frames": 2,
+    "chicken_confidence": 0.5,
+    "car_min_contour_area": 100,
+    "car_diff_threshold": 16,
+    "motion_history": 30,
+    "monitor_index": 1,
+    "preview_scale": 0.5,
+    "auto_place_buttons": true,
+    "auto_scale_geometry": true
+}
